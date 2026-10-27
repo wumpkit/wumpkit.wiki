@@ -1,89 +1,66 @@
 
-# Client & Options
+# Making REST Requests
 
-The `wumpkit.Client` is the main entry point for your application. It bundles the Discord WebSocket Gateway, the REST API requester, in-memory or Redis caching, and the event dispatcher into a single struct.
+All Discord REST API endpoints are exposed as methods on your `*wumpkit.Client`. Wumpkit uses Discord API v10 by default.
 
-## Creating the Client
+## Basic API Requests
 
-Create a client with `wumpkit.New()`. You pass a root context and configuration options:
+Every REST call in Wumpkit accepts a `context.Context` as its first parameter:
 
 ```go
 package main
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"fmt"
+	"time"
 
 	"github.com/wumpkit/wumpkit"
 )
 
-func main() {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
+func fetchBotUser(client *wumpkit.Client) error {
+	// create a context with a 5-second deadline
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
-	bot := wumpkit.New(
-		context.Background(),
-		wumpkit.WithToken(os.Getenv("DISCORD_TOKEN")),
-		wumpkit.WithLogger(logger),
-		wumpkit.WithGatewayConfig(wumpkit.ShardManagerConfig{
-			Intents: wumpkit.GatewayIntentGuilds | wumpkit.GatewayIntentGuildMessages,
-		}),
-	)
-
-	if err := bot.StartGatewayWithSignals(); err != nil {
-		logger.Error("bot exited", "error", err)
+	// fetch current authenticated bot user profile (@me)
+	me, err := client.FetchCurrentUser(ctx)
+	if err != nil {
+		return fmt.Errorf("failed fetching bot user: %w", err)
 	}
+
+	fmt.Printf("Bot Username: %s (ID: %s)\n", me.Username, me.ID)
+	return nil
 }
 ```
 
-## Available Options
+## Configuring Request Settings
 
-Here are the primary options you can pass to `wumpkit.New()`:
-
-* `wumpkit.WithToken(token)`:
-  Sets the bot authentication token. If your token includes the "Bot " prefix, Wumpkit strips it automatically. If the token is empty, the program logs an error and exits.
-
-* `wumpkit.WithGatewayConfig(config)`:
-  Configures the ShardManager and Gateway connections. Use this to select intents, set total shards, or pick specific shard IDs. You can also use its alias `wumpkit.WithShardManagerConfig(config)`.
-
-* `wumpkit.WithLogger(logger)`:
-  Supplies a custom logger. If omitted, Wumpkit uses Go standard `slog.Default()` at the Info level.
-
-* `wumpkit.WithCacheManager(manager)`:
-  Swaps the default in-memory cache with another implementation, such as the distributed Redis cache manager from `github.com/wumpkit/wumpkit/extra/redis`.
-
-* `wumpkit.WithRESTConfig(config)`:
-  Customizes HTTP client behavior, including request timeouts, retry counts, or custom rate limit stores. You can also use its alias `wumpkit.WithRequesterConfig(config)`.
-
-## Starting and Stopping
-
-Wumpkit offers two ways to run the Gateway:
-
-1. `bot.StartGatewayWithSignals()`:
-   The easiest and recommended method. It connects to the Gateway and listens in the background for operating system interrupt signals like `SIGINT` (Ctrl+C) and `SIGTERM`. When a signal arrives, it closes all WebSocket shards cleanly before exiting.
-
-2. `bot.StartGateway()`:
-   Connects to the Gateway and blocks until your parent context is cancelled or a fatal connection error occurs. Use this if you already have custom shutdown logic in your service.
-
-To shut down the client manually from code, call `bot.Close()`.
-
-## Cache-Aside Data Helpers
-
-The client includes helper methods that look for entities in the cache first. If an entity is not cached, the client fetches it from Discord REST API and saves it in the cache for future calls:
+You can customize timeout durations, retry counts, and custom headers when initializing your client:
 
 ```go
-// checks cache first, falls back to rest api if missing
-guild, err := bot.Guild(ctx, guildID)
-if err != nil {
-	slog.Error("could not get guild", "error", err)
-	return
-}
-slog.Info("found guild", "name", guild.Name)
+bot := wumpkit.New(
+	ctx,
+	wumpkit.WithToken(token),
+	wumpkit.WithRequesterConfig(wumpkit.RequesterConfig{
+		BaseURL:    "https://discord.com/api/v10",
+		Timeout:    10 * time.Second,
+		MaxRetries: 3,
+	}),
+)
+```
 
-// also available for channels, members, and users
-channel, err := bot.Channel(ctx, channelID)
-member, err := bot.Member(ctx, guildID, userID)
-user, err := bot.User(ctx, userID)
+## Error Handling
+
+When Discord returns an error (such as `403 Forbidden` due to missing bot permissions or `404 Not Found` for deleted channels), Wumpkit parses the response body into structured error details:
+
+```go
+msg, err := client.CreateMessage(ctx, channelID, wumpkit.CreateMessageOptions{
+	Content: "Hello!",
+})
+if err != nil {
+	// inspect error and handle accordingly
+	log.Printf("request failed: %v\n", err)
+	return err
+}
 ```
