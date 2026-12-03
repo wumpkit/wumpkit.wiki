@@ -5,6 +5,9 @@
 - [Quickstart](Quickstart)
 - [Client Options](Client-Options)
 
+### Core Concepts
+- [Interfaces & Dynamic Types](Interfaces-And-Types)
+
 ### Gateway
 - [Connecting & Lifecycle](Connecting)
 - [Gateway Intents](Intents)
@@ -34,6 +37,7 @@
 - [Select Menus](Select-Menus)
 - [Modals & Text Inputs](Modals)
 - [Context Menus](Context-Menus)
+- [Components V2](Components-V2)
 
 ### Guilds & Moderation
 - [Channels](Channels)

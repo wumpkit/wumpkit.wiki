@@ -70,6 +70,6 @@ Bots that manage roles, welcome new members, and log bans:
 ```go
 Intents: wumpkit.GatewayIntentGuilds |
 	wumpkit.GatewayIntentGuildMembers |
-	wumpkit.GatewayIntentGuildBans |
+	wumpkit.GatewayIntentGuildModeration |
 	wumpkit.GatewayIntentGuildMessages,
 ```

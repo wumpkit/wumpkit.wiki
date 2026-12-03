@@ -25,11 +25,13 @@ func inspectMember(ctx context.Context, client *wumpkit.Client, guildID, userID 
 	}
 
 	log.Printf("Username: %s", member.User.Username)
-	if member.Nick != nil {
-		log.Printf("Server Nickname: %s", *member.Nick)
+	if member.Nickname != "" {
+		log.Printf("Server Nickname: %s", member.Nickname)
 	}
-	log.Printf("Joined Server: %s", member.JoinedAt)
-	log.Printf("Role Count: %d", len(member.Roles))
+	if member.JoinedAt != nil {
+		log.Printf("Joined Server: %s", *member.JoinedAt)
+	}
+	log.Printf("Role Count: %d", len(member.RoleIDs))
 }
 ```
 
@@ -56,11 +58,13 @@ Use `ModifyMember` to update a member's server nickname, voice state, or roles:
 
 ```go
 newNick := "Moderator Alice"
+mute := false
+deaf := false
 
 updated, err := client.ModifyMember(ctx, guildID, userID, wumpkit.ModifyMemberOptions{
 	Nick:   &newNick,
-	Mute:   wumpkit.Ptr(false),
-	Deaf:   wumpkit.Ptr(false),
+	Mute:   &mute,
+	Deaf:   &deaf,
 	Reason: "Standardizing staff display names",
 })
 if err != nil {
@@ -68,7 +72,7 @@ if err != nil {
 	return
 }
 
-log.Printf("updated nickname: %s", *updated.Nick)
+log.Printf("updated nickname: %s", updated.Nickname)
 ```
 
 ## Changing the Bot's Own Nickname

@@ -48,7 +48,7 @@ func sendConfirmationPrompt(ctx context.Context, client *wumpkit.Client, channel
 		Build()
 
 	row := wumpkit.NewActionRowBuilder().
-		AddComponents(btnAccept, btnDecline, btnDocs).
+		SetComponent(btnAccept, btnDecline, btnDocs).
 		Build()
 
 	_, _ = client.CreateMessage(ctx, channelID, wumpkit.CreateMessageOptions{
@@ -91,7 +91,7 @@ If you want the button click to update the message itself (for example, disablin
 ```go
 case "terms_accept":
 	disabledRow := wumpkit.NewActionRowBuilder().
-		AddComponents(
+		SetComponent(
 			wumpkit.NewButtonBuilder().SetCustomID("terms_accept").SetLabel("Accepted").SetStyle(wumpkit.ButtonStyleSuccess).SetDisabled(true).Build(),
 		).
 		Build()

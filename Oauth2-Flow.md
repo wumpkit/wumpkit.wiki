@@ -50,7 +50,6 @@ When a user approves access, Discord redirects back to your `redirect_uri` with 
 package main
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 
